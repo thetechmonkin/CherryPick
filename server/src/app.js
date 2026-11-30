@@ -110,59 +110,85 @@ const app = express();
 
 // Middleware for all admin routes
 
-const { isAdminAuthenticated, isUserAuthenticated } = require('./middlewares/auth');
+// const { isAdminAuthenticated, isUserAuthenticated } = require('./middlewares/auth');
 
-app.use('/admin', isAdminAuthenticated);
+// app.use('/admin', isAdminAuthenticated);
 
-// Middleware will be automatically applied to all routes that start with /admin. So, if you have a route like /admin/getALLData, the isAdminAuthenticated middleware will be executed before the route handler. If the admin is not authenticated, they will receive a 401 Unauthorized response. If they are authenticated, they will receive a 200 OK response with the data.
-app.post('/admin/getALLData', (req, res) => {
-    // Simulating a database operation that may throw an error
+// // Middleware will be automatically applied to all routes that start with /admin. So, if you have a route like /admin/getALLData, the isAdminAuthenticated middleware will be executed before the route handler. If the admin is not authenticated, they will receive a 401 Unauthorized response. If they are authenticated, they will receive a 200 OK response with the data.
+// app.post('/admin/getALLData', (req, res) => {
+//     // Simulating a database operation that may throw an error
+//     try {
+//         // Simulate a successful database operation
+//         const data = { message: 'Data retrieved successfully' };
+//         res.status(200).json(data);
+//     } catch (error) {
+//         console.error('Error occurred while retrieving data:', error);
+//         res.status(500).json({ error: 'Internal Server Error' });
+//     }
+
+//     app.delete('/admin/deleteData', (req, res) => {
+//         // Simulating a database operation that may throw an error
+//         try {
+//             // Simulate a successful database operation
+//             const data = { message: 'Data deleted successfully' };
+//             res.status(200).json(data);
+//         } catch (error) {
+//             console.error('Error occurred while deleting data:', error);
+//             res.status(500).json({ error: 'Internal Server Error' });
+//         }
+//     });
+// });
+
+// // No authentication middleware is applied to this route, so it will be accessible to anyone. If you want to protect this route, you can apply the isUserAuthenticated middleware to it as well.
+// app.get('user/login', (req, res) => {
+//     // Simulating a database operation that may throw an error
+//     try {
+//         // Simulate a successful database operation
+//         const data = { message: 'User logged in successfully' };
+//         res.status(200).json(data);
+//     } catch (error) {
+//         console.error('Error occurred while logging in:', error);
+//         res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
+// // This route will be protected by the isUserAuthenticated middleware. If the user is not authenticated, they will receive a 401 Unauthorized response. If they are authenticated, they will receive a 200 OK response with the user data.
+// app.get('/user/getData', isUserAuthenticated, (req, res) => {
+//     // Simulating a database operation that may throw an error
+//     try {
+//         // Simulate a successful database operation
+//         const data = { message: 'User data retrieved successfully' };
+//         res.status(200).json(data);
+//     } catch (error) {
+//         console.error('Error occurred while retrieving user data:', error);
+//         res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
+
+// Error Handling
+// Always write your code inside try catch block to handle any errors that may occur during the execution of your code. This will prevent your application from crashing and allow you to send a proper error response to the client. You can also use a global error handling middleware to catch any unhandled errors and send a generic error response to the client.
+
+// Throwing an error
+app.get('/error', (req, res) => {
     try {
-        // Simulate a successful database operation
-        const data = { message: 'Data retrieved successfully' };
-        res.status(200).json(data);
+        throw new Error('This is a test error');
+        res.send('Sending an error');
     } catch (error) {
-        console.error('Error occurred while retrieving data:', error);
+        console.error('Error occurred:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 
-    app.delete('/admin/deleteData', (req, res) => {
-        // Simulating a database operation that may throw an error
-        try {
-            // Simulate a successful database operation
-            const data = { message: 'Data deleted successfully' };
-            res.status(200).json(data);
-        } catch (error) {
-            console.error('Error occurred while deleting data:', error);
-            res.status(500).json({ error: 'Internal Server Error' });
-        }
-    });
 });
 
-// No authentication middleware is applied to this route, so it will be accessible to anyone. If you want to protect this route, you can apply the isUserAuthenticated middleware to it as well.
-app.get('user/login', (req, res) => {
-    // Simulating a database operation that may throw an error
-    try {
-        // Simulate a successful database operation
-        const data = { message: 'User logged in successfully' };
-        res.status(200).json(data);
-    } catch (error) {
-        console.error('Error occurred while logging in:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
+// Handle error for all routes using a global error handling middleware. This middleware will catch any unhandled errors and send a generic error response to the client. It should be placed after all other routes and middlewares in your application.
+// Always place the error handling middleware at the end of your middleware stack, after all other routes and middlewares. This ensures that it will catch any unhandled errors that occur in your application. If you place it before other routes or middlewares, it may not catch all errors and may result in unexpected behavior.
+app.use('/', (err, req, res, next) => {
+    if (err) { 
+        // Log your error
+        console.error('Error occurred:', err);
+        res.status(500).json({ error: 'Something went wrong' });
     }
 });
-// This route will be protected by the isUserAuthenticated middleware. If the user is not authenticated, they will receive a 401 Unauthorized response. If they are authenticated, they will receive a 200 OK response with the user data.
-app.get('/user/getData', isUserAuthenticated, (req, res) => {
-    // Simulating a database operation that may throw an error
-    try {
-        // Simulate a successful database operation
-        const data = { message: 'User data retrieved successfully' };
-        res.status(200).json(data);
-    } catch (error) {
-        console.error('Error occurred while retrieving user data:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
-    }
-});
+
 
 try {
     app.listen(PORT, () => {
