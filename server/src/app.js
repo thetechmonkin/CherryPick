@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const connectDB = require('./configs/database'); // Import the database connection configuration
 
 const PORT = process.env.PORT || 8080;
 const app = express();
@@ -168,19 +169,42 @@ const app = express();
 // Always write your code inside try catch block to handle any errors that may occur during the execution of your code. This will prevent your application from crashing and allow you to send a proper error response to the client. You can also use a global error handling middleware to catch any unhandled errors and send a generic error response to the client.
 
 // Throwing an error
-app.get('/error', (req, res) => {
+// app.get('/error', (req, res) => {
+//     try {
+//         throw new Error('This is a test error');
+//         res.send('Sending an error');
+//     } catch (error) {
+//         console.error('Error occurred:', error);
+//         res.status(500).json({ error: 'Internal Server Error' });
+//     }
+
+// });
+
+const User = require('./models/user'); // Import the User model
+
+// Pushing data into database
+// signup API
+app.post('/signup', async (req, res) => {
+    const newUser = new User({
+        firstName: "John",
+        lastName: "Doe",
+        email: "john.doe@example.com",
+        password: "password123",
+        age: 21,
+        gender: "Male"
+    });
+
+    // Save the user to the database
     try {
-        throw new Error('This is a test error');
-        res.send('Sending an error');
+        const savedUser = await newUser.save();
+        res.status(201).send("User Created Successfully")
     } catch (error) {
-        console.error('Error occurred:', error);
+        console.error('Error occurred while saving user:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
-
 });
 
-// Handle error for all routes using a global error handling middleware. This middleware will catch any unhandled errors and send a generic error response to the client. It should be placed after all other routes and middlewares in your application.
-// Always place the error handling middleware at the end of your middleware stack, after all other routes and middlewares. This ensures that it will catch any unhandled errors that occur in your application. If you place it before other routes or middlewares, it may not catch all errors and may result in unexpected behavior.
+
 app.use('/', (err, req, res, next) => {
     if (err) { 
         // Log your error
@@ -190,10 +214,12 @@ app.use('/', (err, req, res, next) => {
 });
 
 
-try {
+connectDB().then(() => {
+    console.log('Database connected successfully');
+    console.log('Starting the server...');
     app.listen(PORT, () => {
-        console.log(`Server is up and running on port ${PORT}`);
+        console.log(`Server is running on port ${PORT}`);
     });
-} catch (error) {
-    console.error('Error occurred while starting the server:', error);
-}
+}).catch((err) => {
+    console.log('Error connecting to database:', err);
+});
