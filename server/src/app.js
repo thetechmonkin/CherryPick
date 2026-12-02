@@ -5,6 +5,9 @@ const connectDB = require('./configs/database'); // Import the database connecti
 const PORT = process.env.PORT || 8080;
 const app = express();
 
+// Middleware to parse JSON request bodies - Very important to have this middleware before any route that needs to access req.body, otherwise req.body will be undefined.
+app.use(express.json());
+
 // app.use('/test', (req, res) => {
 //     res.send('Hello, World! from route');
 // });
@@ -183,16 +186,10 @@ const app = express();
 const User = require('./models/user'); // Import the User model
 
 // Pushing data into database
-// signup API
+// /signup API
 app.post('/signup', async (req, res) => {
-    const newUser = new User({
-        firstName: "John",
-        lastName: "Doe",
-        email: "john.doe@example.com",
-        password: "password123",
-        age: 21,
-        gender: "Male"
-    });
+    // Create a new user instance with the data from the request body
+    const newUser = new User(req.body);
 
     // Save the user to the database
     try {
@@ -200,6 +197,119 @@ app.post('/signup', async (req, res) => {
         res.status(201).send("User Created Successfully")
     } catch (error) {
         console.error('Error occurred while saving user:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Get user - fetch the user with user email₹
+app.get('/user', async (req, res) => {
+    const email = req.body.email;
+
+    try {
+        // Find by email
+        const user = await User.findOne({ email: email });
+        // Find by id 
+        // const user = await User.findById("6b0e8636269685f883453d6d")
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        } else {
+        res.status(200).json(user);
+        }
+    } catch (error) {
+        console.error('Error occurred while fetching user:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Delete user - delete the user with user email
+// app.delete('/user', async (req, res) => {
+//     const email = req.body.email;
+//     try {
+//         const user = await User.findOne({email});
+//         await User.findByIdAndDelete(user._id);
+
+//         res.status(200).send("user deleted Successfully...")
+//     } catch(error) {
+//         console.log(error);
+//         res.status(500).json({error: "internal Server Error" });
+//     }  
+// });
+// More efficient way
+app.delete('/user', async (req, res) => {
+    const email = req.body?.email;
+
+    if (typeof email !== 'string' || !email.trim()) {
+        return res.status(400).json({ error: 'Email is required' });
+    }
+
+    try {
+        const deletedUser = await User.findOneAndDelete({
+            email: email.trim()
+        });
+
+        if (!deletedUser) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        return res.status(200).json({ message: 'User deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting user:', error);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Update user - Update the user with user email
+// app.patch('/user', async (req, res) => {
+//     const email = req.body?.email;
+//     const data = req?.body
+//     console.log("email", email);
+//     console.log("Data", data);
+//     if(typeof email !== 'string' || !email.trim()) {
+//         return res.status(400).json({error: "Email is required"})
+//     }
+
+//     try {
+//         const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data)
+
+//         if(!updatedUser) {
+//             return res.status(404).json({error: "User not found"});
+//         }
+//         return res.status(200).json({message: "User updated successfully"});
+//     } catch(error) {
+//         console.error('Error deleting user:', error);
+//         return res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
+//Using query
+app.patch('/user', async (req, res) => {
+    const email = req.query?.email;
+    const data = req?.body
+    console.log("email", email);
+    console.log("Data", data);
+    if(typeof email !== 'string' || !email.trim()) {
+        return res.status(400).json({error: "Email is required"})
+    }
+
+    try {
+        const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data)
+
+        if(!updatedUser) {
+            return res.status(404).json({error: "User not found"});
+        }
+        return res.status(200).json({message: "User updated successfully"});
+    } catch(error) {
+        console.error('Error deleting user:', error);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Feed API - Show all users in the database except the current user
+app.get('/feed', async (req, res) => {
+    try {
+        const users = await User.find({});
+        res.send(users);
+    } catch (error) {
+        console.error('Error occurred while fetching feed:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
