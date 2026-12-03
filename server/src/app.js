@@ -196,8 +196,7 @@ app.post('/signup', async (req, res) => {
         const savedUser = await newUser.save();
         res.status(201).send("User Created Successfully")
     } catch (error) {
-        console.error('Error occurred while saving user:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
+        res.status(400).send("ERROR : " + error.message);
     }
 });
 
@@ -291,7 +290,7 @@ app.patch('/user', async (req, res) => {
     }
 
     try {
-        const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data)
+        const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data, {runValidators: true})
 
         if(!updatedUser) {
             return res.status(404).json({error: "User not found"});
