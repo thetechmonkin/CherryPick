@@ -280,25 +280,49 @@ app.delete('/user', async (req, res) => {
 //     }
 // });
 //Using query
-app.patch('/user', async (req, res) => {
-    const email = req.query?.email;
-    const data = req?.body
-    console.log("email", email);
-    console.log("Data", data);
-    if(typeof email !== 'string' || !email.trim()) {
-        return res.status(400).json({error: "Email is required"})
-    }
+// app.patch('/user', async (req, res) => {
+//     const email = req.query?.email;
+//     const data = req?.body
+//     console.log("email", email);
+//     console.log("Data", data);
+//     if(typeof email !== 'string' || !email.trim()) {
+//         return res.status(400).json({error: "Email is required"})
+//     }
+
+//     try {
+//         const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data, {runValidators: true})
+
+//         if(!updatedUser) {
+//             return res.status(404).json({error: "User not found"});
+//         }
+//         return res.status(200).json({message: "User updated successfully"});
+//     } catch(error) {
+//         console.error('Error deleting user:', error);
+//         return res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
+// Update user using id
+app.patch('/user/:id', async(req, res) => {
+    const userId = req.params.id;
+    const data = req.body;
 
     try {
-        const updatedUser = await User.findOneAndUpdate({email: email.trim()}, data, {runValidators: true})
-
-        if(!updatedUser) {
-            return res.status(404).json({error: "User not found"});
+        const ALLOWED_UPDATES = ["firstName", "lastName", "password", "photoUrl", "about", "skills"];
+        const isUpdateAllowed = Object.keys(data).every(key => ALLOWED_UPDATES.includes(key));
+        if(!isUpdateAllowed) {
+            throw new Error("Update not allowed")
         }
-        return res.status(200).json({message: "User updated successfully"});
+        if(data?.skills && data?.skills?.length > 10) {
+            throw new Error("Max 10 skills are allowed")
+        }
+
+        const updatedUser = await User.findByIdAndUpdate(userId, data, {runValidators: true});
+        res.status(200).json({
+            message: "User Updated Successfully,",
+            data: updatedUser
+        })
     } catch(error) {
-        console.error('Error deleting user:', error);
-        return res.status(500).json({ error: 'Internal Server Error' });
+        res.status(400).json({error: `${error}`});
     }
 });
 
