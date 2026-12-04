@@ -182,15 +182,34 @@ app.use(express.json());
 //     }
 
 // });
-
+const bcrypt = require("bcrypt");
 const User = require('./models/user'); // Import the User model
+const {validateUserSignupData} = require('./utils/validateUserSignupData'); // Import the validateUserSignupData function
 
 // Pushing data into database
 // /signup API
 app.post('/signup', async (req, res) => {
-    // Create a new user instance with the data from the request body
-    const newUser = new User(req.body);
 
+    const {firstName, lastName, email, password, age, gender, photoUrl, about, skills} = req.body;
+
+    // Validate the data
+    validateUserSignupData(req);
+    // Encrypt password
+    // Hash the password using bcrypt with a salt rounds of 10. This will generate a hashed version of the password that can be stored in the database securely.
+    const hashedPassword = await bcrypt.hash(password, saltRounds = 10);
+
+    // Create a new user instance with the data from the request body
+    const newUser = new User({
+        firstName,
+        lastName,
+        email,
+        password: hashedPassword,
+        age,
+        gender,
+        photoUrl,
+        about,
+        skills
+    });
     // Save the user to the database
     try {
         const savedUser = await newUser.save();

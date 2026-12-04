@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema(
     firstName: {
       type: String,
       required: true,
-      minLength: 4,
+      minLength: 1,
       maxLength: 50,
     },
     lastName: {
@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       validate(value) {
-        if(validator.isEmail(value)) {
+        if(!validator.isEmail(value)) {
             throw new Error("Email ID is not valid: ",value)
         }
       }
@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
+      validate(value) {
+        if(!validator.isStrongPassword(value)) {
+            throw new Error("Weak password, Please enter a strong password")
+        }
+      }
     },
     age: {
       type: Number,
@@ -52,7 +57,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "https://geographyandyou.com/images/user-profile.png",
       validate(value) {
-        if(validator.isURL(value)) {
+        if(value && !validator.isURL(value)) {
             throw new Error("Invalid URL: ",value)
         }
       }
