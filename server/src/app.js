@@ -1,12 +1,17 @@
 require('dotenv').config();
 const express = require('express');
 const connectDB = require('./configs/database'); // Import the database connection configuration
+const cookieParser = require("cookie-parser");
+const jwt = require('jsonwebtoken');
 
 const PORT = process.env.PORT || 8080;
 const app = express();
 
 // Middleware to parse JSON request bodies - Very important to have this middleware before any route that needs to access req.body, otherwise req.body will be undefined.
 app.use(express.json());
+app.use(cookieParser());
+
+const jwtSecretKey = process.env.JWT_SECRET_KEY;
 
 // app.use('/test', (req, res) => {
 //     res.send('Hello, World! from route');
@@ -241,9 +246,41 @@ app.post('/login', async (req, res) => {
             throw new Error("Invalid Credentials");
         }
 
+        // Generate JWT token
+        const token = await jwt.sign({_id: user.id}, jwtSecretKey)
+
+        res.cookie('token', token);
+
         res.status(200).json({ message: "Login Successful" })
     } catch (err) {
         res.status(400).json({ error: err.message })
+    }
+})
+
+// Get user profile
+app.get('/profile', async (req, res) => {
+    try{
+        const { token } = req.cookies;
+        console.log(token);
+
+        if(!token) {
+            throw new Error("Invalid token");
+        }
+
+        // Extract data from token
+
+        const extractedData = await jwt.verify(token, jwtSecretKey);
+        const { _id } = extractedData;
+
+        // Fetch profile from DB using ID
+        const profile = await User.findById(_id);
+
+        res.status(200).json({
+            message: "Profile fetched successfully",
+            data: profile
+        })
+    } catch(error) {
+        res.status(400).json({error: error.message});
     }
 })
 
