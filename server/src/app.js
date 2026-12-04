@@ -182,42 +182,70 @@ app.use(express.json());
 //     }
 
 // });
+const validator = require("validator");
 const bcrypt = require("bcrypt");
 const User = require('./models/user'); // Import the User model
-const {validateUserSignupData} = require('./utils/validateUserSignupData'); // Import the validateUserSignupData function
+const { validateUserSignupData } = require('./utils/validateUserSignupData'); // Import the validateUserSignupData function
 
 // Pushing data into database
 // /signup API
 app.post('/signup', async (req, res) => {
 
-    const {firstName, lastName, email, password, age, gender, photoUrl, about, skills} = req.body;
-
-    // Validate the data
-    validateUserSignupData(req);
-    // Encrypt password
-    // Hash the password using bcrypt with a salt rounds of 10. This will generate a hashed version of the password that can be stored in the database securely.
-    const hashedPassword = await bcrypt.hash(password, saltRounds = 10);
-
-    // Create a new user instance with the data from the request body
-    const newUser = new User({
-        firstName,
-        lastName,
-        email,
-        password: hashedPassword,
-        age,
-        gender,
-        photoUrl,
-        about,
-        skills
-    });
-    // Save the user to the database
+    const { firstName, lastName, email, password, age, gender, photoUrl, about, skills } = req.body;
     try {
+        // Validate the data
+        validateUserSignupData(req);
+        // Encrypt password
+        // Hash the password using bcrypt with a salt rounds of 10. This will generate a hashed version of the password that can be stored in the database securely.
+        const hashedPassword = await bcrypt.hash(password, saltRounds = 10);
+
+        // Create a new user instance with the data from the request body
+        const newUser = new User({
+            firstName,
+            lastName,
+            email,
+            password: hashedPassword,
+            age,
+            gender,
+            photoUrl,
+            about,
+            skills
+        });
+        // Save the user to the database
+
         const savedUser = await newUser.save();
         res.status(201).send("User Created Successfully")
     } catch (error) {
         res.status(400).send("ERROR : " + error.message);
     }
 });
+
+// Login API
+app.post('/login', async (req, res) => {
+
+    try {
+        const { email, password } = req.body;
+
+        if (!validator.isEmail(email)) {
+            throw new Error("Invalid email");
+        }
+        const user = await User.findOne({ email });
+        if (!user) {
+            throw new Error("Invalid Credentials");
+        }
+        const hashPassword = user.password;
+
+        const isPasswordValid = await bcrypt.compare(password, hashPassword);
+
+        if (!isPasswordValid) {
+            throw new Error("Invalid Credentials");
+        }
+
+        res.status(200).json({ message: "Login Successful" })
+    } catch (err) {
+        res.status(400).json({ error: err.message })
+    }
+})
 
 // Get user - fetch the user with user email₹
 app.get('/user', async (req, res) => {
@@ -231,7 +259,7 @@ app.get('/user', async (req, res) => {
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
         } else {
-        res.status(200).json(user);
+            res.status(200).json(user);
         }
     } catch (error) {
         console.error('Error occurred while fetching user:', error);
@@ -321,27 +349,27 @@ app.delete('/user', async (req, res) => {
 //     }
 // });
 // Update user using id
-app.patch('/user/:id', async(req, res) => {
+app.patch('/user/:id', async (req, res) => {
     const userId = req.params.id;
     const data = req.body;
 
     try {
         const ALLOWED_UPDATES = ["firstName", "lastName", "password", "photoUrl", "about", "skills"];
         const isUpdateAllowed = Object.keys(data).every(key => ALLOWED_UPDATES.includes(key));
-        if(!isUpdateAllowed) {
+        if (!isUpdateAllowed) {
             throw new Error("Update not allowed")
         }
-        if(data?.skills && data?.skills?.length > 10) {
+        if (data?.skills && data?.skills?.length > 10) {
             throw new Error("Max 10 skills are allowed")
         }
 
-        const updatedUser = await User.findByIdAndUpdate(userId, data, {runValidators: true});
+        const updatedUser = await User.findByIdAndUpdate(userId, data, { runValidators: true });
         res.status(200).json({
             message: "User Updated Successfully,",
             data: updatedUser
         })
-    } catch(error) {
-        res.status(400).json({error: `${error}`});
+    } catch (error) {
+        res.status(400).json({ error: `${error}` });
     }
 });
 
@@ -358,7 +386,7 @@ app.get('/feed', async (req, res) => {
 
 
 app.use('/', (err, req, res, next) => {
-    if (err) { 
+    if (err) {
         // Log your error
         console.error('Error occurred:', err);
         res.status(500).json({ error: 'Something went wrong' });
