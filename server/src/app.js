@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const connectDB = require('./configs/database'); // Import the database connection configuration
 const cookieParser = require("cookie-parser");
-const jwt = require('jsonwebtoken');
 
 const PORT = process.env.PORT || 8080;
 const app = express();
@@ -10,8 +9,6 @@ const app = express();
 // Middleware to parse JSON request bodies - Very important to have this middleware before any route that needs to access req.body, otherwise req.body will be undefined.
 app.use(express.json());
 app.use(cookieParser());
-
-const jwtSecretKey = process.env.JWT_SECRET_KEY;
 
 // app.use('/test', (req, res) => {
 //     res.send('Hello, World! from route');
@@ -187,100 +184,6 @@ const jwtSecretKey = process.env.JWT_SECRET_KEY;
 //     }
 
 // });
-const validator = require("validator");
-const bcrypt = require("bcrypt");
-const User = require('./models/user'); // Import the User model
-const { validateUserSignupData } = require('./utils/validateUserSignupData'); // Import the validateUserSignupData function
-const { isUserAuthenticated } = require("./middlewares/auth");
-
-// Pushing data into database
-// /signup API
-app.post('/signup', async (req, res) => {
-
-    const { firstName, lastName, email, password, age, gender, photoUrl, about, skills } = req.body;
-    try {
-        // Validate the data
-        validateUserSignupData(req);
-        // Encrypt password
-        // Hash the password using bcrypt with a salt rounds of 10. This will generate a hashed version of the password that can be stored in the database securely.
-        const hashedPassword = await bcrypt.hash(password, saltRounds = 10);
-
-        // Create a new user instance with the data from the request body
-        const newUser = new User({
-            firstName,
-            lastName,
-            email,
-            password: hashedPassword,
-            age,
-            gender,
-            photoUrl,
-            about,
-            skills
-        });
-        // Save the user to the database
-
-        const savedUser = await newUser.save();
-        const token = jwt.sign({ _id: savedUser.id }, jwtSecretKey, { expiresIn: "1d" });
-        res.cookie('token', token);
-        return res.status(201).json({ message: "User Created Successfully" });
-    } catch (error) {
-        res.status(400).send("ERROR : " + error.message);
-    }
-});
-
-// Login API
-app.post('/login', async (req, res) => {
-
-    try {
-        const { email, password } = req.body;
-
-        if (!validator.isEmail(email)) {
-            throw new Error("Invalid email");
-        }
-        const user = await User.findOne({ email });
-        if (!user) {
-            throw new Error("Invalid Credentials");
-        }
-        const hashPassword = user.password;
-        const isPasswordValid = await bcrypt.compare(password, hashPassword);
-
-        if (!isPasswordValid) {
-            throw new Error("Invalid Credentials");
-        }
-
-        // Generate JWT token
-        const token = jwt.sign({ _id: user.id }, jwtSecretKey, { expiresIn: "1d" });
-        res.cookie('token', token);
-        return res.status(200).json({ message: "Login Successful" });
-    } catch (err) {
-        res.status(400).json({ error: err.message })
-    }
-})
-
-// Get user profile
-app.get('/profile', isUserAuthenticated, async (req, res) => {
-    try{
-        // Get Profile from MW
-        const profile = req.user;
-        res.status(200).json({
-            message: "Profile fetched successfully",
-            data: profile
-        })
-    } catch(error) {
-        res.status(400).json({error: error.message});
-    }
-})
-
-// Feed API - Show all users in the database except the current user
-app.get('/feed', async (req, res) => {
-    try {
-        const users = await User.find({});
-        res.send(users);
-    } catch (error) {
-        console.error('Error occurred while fetching feed:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
-    }
-});
 
 // // Get user - fetch the user with user email₹
 // app.get('/user', async (req, res) => {
@@ -407,6 +310,17 @@ app.get('/feed', async (req, res) => {
 //         res.status(400).json({ error: `${error}` });
 //     }
 // });
+
+//Import routes
+const authRouter = require("./routes/auth");
+const profileRouter = require("./routes/profile");
+const requestsRouter = require("./routes/requests");
+
+// Use Routes
+
+app.use('/', authRouter);
+app.use('/', profileRouter);
+app.use('/', requestsRouter);
 
 
 app.use('/', (err, req, res, next) => {
