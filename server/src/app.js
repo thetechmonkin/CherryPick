@@ -220,7 +220,9 @@ app.post('/signup', async (req, res) => {
         // Save the user to the database
 
         const savedUser = await newUser.save();
-        res.status(201).send("User Created Successfully")
+        const token = jwt.sign({ _id: savedUser.id }, jwtSecretKey, { expiresIn: "1d" });
+        res.cookie('token', token);
+        return res.status(201).json({ message: "User Created Successfully" });
     } catch (error) {
         res.status(400).send("ERROR : " + error.message);
     }
@@ -247,9 +249,9 @@ app.post('/login', async (req, res) => {
         }
 
         // Generate JWT token
-        const token = await jwt.sign({_id: user.id}, jwtSecretKey, {expiresIn: "1d"})
+        const token = jwt.sign({ _id: user.id }, jwtSecretKey, { expiresIn: "1d" });
         res.cookie('token', token);
-        res.status(200).json({ message: "Login Successful" })
+        return res.status(200).json({ message: "Login Successful" });
     } catch (err) {
         res.status(400).json({ error: err.message })
     }
@@ -268,17 +270,6 @@ app.get('/profile', isUserAuthenticated, async (req, res) => {
         res.status(400).json({error: error.message});
     }
 })
-
-// Send connection request API
-app.post('/sendConnectionRequest', isUserAuthenticated, (req, res) => {
-    try {
-        const user = req.user;
-        res.status(200).json({message: `Connection request is sent by ${user.firstName}`})
-    } catch(error) {
-        res.status(400).json({error: error.message})
-    }
-});
-
 
 // Feed API - Show all users in the database except the current user
 app.get('/feed', async (req, res) => {
