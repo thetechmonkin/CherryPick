@@ -73,4 +73,14 @@ authRouter.post('/login', async (req, res) => {
     }
 });
 
+// Logout API
+authRouter.post('/logout', (req, res) => {
+    try {
+        res.clearCookie('token');
+        return res.status(200).json({ message: "Logout Successful" });
+    } catch (err) {
+        res.status(400).json({ error: err.message })
+    }
+});
+
 module.exports = authRouter;

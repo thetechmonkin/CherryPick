@@ -35,22 +35,16 @@ const isUserAuthenticated = async (req, res, next) => {
     try {
         // Get token from cookie
         const { token } = req.cookies;
-
         if(!token) {
             throw new Error("Invalid JWT token");
         }
-
         const { _id } = await jwt.verify(token, jwtSecret);
-
         if(!_id) {
             throw new Error("User not found")
         }
-
         const user = await User.findById(_id);
         req.user = user;
-
         next();
-
     } catch(error) {
         res.status(400).json({error: error.message})
     }

@@ -8,6 +8,7 @@ const app = express();
 
 // Middleware to parse JSON request bodies - Very important to have this middleware before any route that needs to access req.body, otherwise req.body will be undefined.
 app.use(express.json());
+// 
 app.use(cookieParser());
 
 // app.use('/test', (req, res) => {
