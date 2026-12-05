@@ -191,6 +191,7 @@ const validator = require("validator");
 const bcrypt = require("bcrypt");
 const User = require('./models/user'); // Import the User model
 const { validateUserSignupData } = require('./utils/validateUserSignupData'); // Import the validateUserSignupData function
+const { isUserAuthenticated } = require("./middlewares/auth");
 
 // Pushing data into database
 // /signup API
@@ -239,7 +240,6 @@ app.post('/login', async (req, res) => {
             throw new Error("Invalid Credentials");
         }
         const hashPassword = user.password;
-
         const isPasswordValid = await bcrypt.compare(password, hashPassword);
 
         if (!isPasswordValid) {
@@ -247,10 +247,8 @@ app.post('/login', async (req, res) => {
         }
 
         // Generate JWT token
-        const token = await jwt.sign({_id: user.id}, jwtSecretKey)
-
+        const token = await jwt.sign({_id: user.id}, jwtSecretKey, {expiresIn: "1d"})
         res.cookie('token', token);
-
         res.status(200).json({ message: "Login Successful" })
     } catch (err) {
         res.status(400).json({ error: err.message })
@@ -258,23 +256,10 @@ app.post('/login', async (req, res) => {
 })
 
 // Get user profile
-app.get('/profile', async (req, res) => {
+app.get('/profile', isUserAuthenticated, async (req, res) => {
     try{
-        const { token } = req.cookies;
-        console.log(token);
-
-        if(!token) {
-            throw new Error("Invalid token");
-        }
-
-        // Extract data from token
-
-        const extractedData = await jwt.verify(token, jwtSecretKey);
-        const { _id } = extractedData;
-
-        // Fetch profile from DB using ID
-        const profile = await User.findById(_id);
-
+        // Get Profile from MW
+        const profile = req.user;
         res.status(200).json({
             message: "Profile fetched successfully",
             data: profile
@@ -284,25 +269,47 @@ app.get('/profile', async (req, res) => {
     }
 })
 
-// Get user - fetch the user with user email₹
-app.get('/user', async (req, res) => {
-    const email = req.body.email;
-
+// Send connection request API
+app.post('/sendConnectionRequest', isUserAuthenticated, (req, res) => {
     try {
-        // Find by email
-        const user = await User.findOne({ email: email });
-        // Find by id 
-        // const user = await User.findById("6b0e8636269685f883453d6d")
-        if (!user) {
-            return res.status(404).json({ error: 'User not found' });
-        } else {
-            res.status(200).json(user);
-        }
+        const user = req.user;
+        res.status(200).json({message: `Connection request is sent by ${user.firstName}`})
+    } catch(error) {
+        res.status(400).json({error: error.message})
+    }
+});
+
+
+// Feed API - Show all users in the database except the current user
+app.get('/feed', async (req, res) => {
+    try {
+        const users = await User.find({});
+        res.send(users);
     } catch (error) {
-        console.error('Error occurred while fetching user:', error);
+        console.error('Error occurred while fetching feed:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
+
+// // Get user - fetch the user with user email₹
+// app.get('/user', async (req, res) => {
+//     const email = req.body.email;
+
+//     try {
+//         // Find by email
+//         const user = await User.findOne({ email: email });
+//         // Find by id 
+//         // const user = await User.findById("6b0e8636269685f883453d6d")
+//         if (!user) {
+//             return res.status(404).json({ error: 'User not found' });
+//         } else {
+//             res.status(200).json(user);
+//         }
+//     } catch (error) {
+//         console.error('Error occurred while fetching user:', error);
+//         res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
 
 // Delete user - delete the user with user email
 // app.delete('/user', async (req, res) => {
@@ -318,28 +325,28 @@ app.get('/user', async (req, res) => {
 //     }  
 // });
 // More efficient way
-app.delete('/user', async (req, res) => {
-    const email = req.body?.email;
+// app.delete('/user', async (req, res) => {
+//     const email = req.body?.email;
 
-    if (typeof email !== 'string' || !email.trim()) {
-        return res.status(400).json({ error: 'Email is required' });
-    }
+//     if (typeof email !== 'string' || !email.trim()) {
+//         return res.status(400).json({ error: 'Email is required' });
+//     }
 
-    try {
-        const deletedUser = await User.findOneAndDelete({
-            email: email.trim()
-        });
+//     try {
+//         const deletedUser = await User.findOneAndDelete({
+//             email: email.trim()
+//         });
 
-        if (!deletedUser) {
-            return res.status(404).json({ error: 'User not found' });
-        }
+//         if (!deletedUser) {
+//             return res.status(404).json({ error: 'User not found' });
+//         }
 
-        return res.status(200).json({ message: 'User deleted successfully' });
-    } catch (error) {
-        console.error('Error deleting user:', error);
-        return res.status(500).json({ error: 'Internal Server Error' });
-    }
-});
+//         return res.status(200).json({ message: 'User deleted successfully' });
+//     } catch (error) {
+//         console.error('Error deleting user:', error);
+//         return res.status(500).json({ error: 'Internal Server Error' });
+//     }
+// });
 
 // Update user - Update the user with user email
 // app.patch('/user', async (req, res) => {
@@ -386,40 +393,29 @@ app.delete('/user', async (req, res) => {
 //     }
 // });
 // Update user using id
-app.patch('/user/:id', async (req, res) => {
-    const userId = req.params.id;
-    const data = req.body;
+// app.patch('/user/:id', async (req, res) => {
+//     const userId = req.params.id;
+//     const data = req.body;
 
-    try {
-        const ALLOWED_UPDATES = ["firstName", "lastName", "password", "photoUrl", "about", "skills"];
-        const isUpdateAllowed = Object.keys(data).every(key => ALLOWED_UPDATES.includes(key));
-        if (!isUpdateAllowed) {
-            throw new Error("Update not allowed")
-        }
-        if (data?.skills && data?.skills?.length > 10) {
-            throw new Error("Max 10 skills are allowed")
-        }
+//     try {
+//         const ALLOWED_UPDATES = ["firstName", "lastName", "password", "photoUrl", "about", "skills"];
+//         const isUpdateAllowed = Object.keys(data).every(key => ALLOWED_UPDATES.includes(key));
+//         if (!isUpdateAllowed) {
+//             throw new Error("Update not allowed")
+//         }
+//         if (data?.skills && data?.skills?.length > 10) {
+//             throw new Error("Max 10 skills are allowed")
+//         }
 
-        const updatedUser = await User.findByIdAndUpdate(userId, data, { runValidators: true });
-        res.status(200).json({
-            message: "User Updated Successfully,",
-            data: updatedUser
-        })
-    } catch (error) {
-        res.status(400).json({ error: `${error}` });
-    }
-});
-
-// Feed API - Show all users in the database except the current user
-app.get('/feed', async (req, res) => {
-    try {
-        const users = await User.find({});
-        res.send(users);
-    } catch (error) {
-        console.error('Error occurred while fetching feed:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
-    }
-});
+//         const updatedUser = await User.findByIdAndUpdate(userId, data, { runValidators: true });
+//         res.status(200).json({
+//             message: "User Updated Successfully,",
+//             data: updatedUser
+//         })
+//     } catch (error) {
+//         res.status(400).json({ error: `${error}` });
+//     }
+// });
 
 
 app.use('/', (err, req, res, next) => {

@@ -1,27 +1,61 @@
-const isAdminAuthenticated = (req, res, next) => {
-    console.log('Admin route accessed');
-   const adminToken = "xyz";
+// const isAdminAuthenticated = (req, res, next) => {
+//     console.log('Admin route accessed');
+//    const adminToken = "xyz";
 
-   isAdminAuthenticated = adminToken === "xyz";
+//    isAdminAuthenticated = adminToken === "xyz";
 
-   if (!isAdminAuthenticated) {
-        res.status(401).send('Unauthorized: Admin authentication failed');
-   } else {
-        next(); // Proceed to the next middleware or route handler
-   }
-}
+//    if (!isAdminAuthenticated) {
+//         res.status(401).send('Unauthorized: Admin authentication failed');
+//    } else {
+//         next(); // Proceed to the next middleware or route handler
+//    }
+// }
 
-const isUserAuthenticated = (req, res, next) => {
-    console.log('User route accessed');
-    const userToken = "abc";
+// const isUserAuthenticated = (req, res, next) => {
+//     console.log('User route accessed');
+//     const userToken = "abc";
 
-    isUserAuthenticated = userToken === "abc";
+//     isUserAuthenticated = userToken === "abc";
 
-    if (!isUserAuthenticated) {
-        res.status(401).send('Unauthorized: User authentication failed');
-    } else {
-        next(); // Proceed to the next middleware or route handler
+//     if (!isUserAuthenticated) {
+//         res.status(401).send('Unauthorized: User authentication failed');
+//     } else {
+//         next(); // Proceed to the next middleware or route handler
+//     }
+// }
+
+// module.exports = { isAdminAuthenticated, isUserAuthenticated };
+
+const jwt = require("jsonwebtoken");
+const User = require("../models/user");
+
+const jwtSecret = process.env.JWT_SECRET_KEY;
+
+const isUserAuthenticated = async (req, res, next) => {
+    try {
+        // Get token from cookie
+        const { token } = req.cookies;
+
+        if(!token) {
+            throw new Error("Invalid JWT token");
+        }
+
+        const { _id } = await jwt.verify(token, jwtSecret);
+
+        if(!_id) {
+            throw new Error("User not found")
+        }
+
+        const user = await User.findById(_id);
+        req.user = user;
+
+        next();
+
+    } catch(error) {
+        res.status(400).json({error: error.message})
     }
 }
 
-module.exports = { isAdminAuthenticated, isUserAuthenticated };
+module.exports = {
+    isUserAuthenticated
+}
