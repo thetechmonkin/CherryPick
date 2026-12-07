@@ -17,6 +17,7 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       required: true,
       unique: true,
+      index: true, // Create an index on the email field for faster queries 
       trim: true,
       validate(value) {
         if(!validator.isEmail(value)) {
