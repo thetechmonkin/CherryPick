@@ -1,6 +1,8 @@
 const express = require("express");
 const { isUserAuthenticated } = require("../middlewares/auth");
-const User = require("../models/user")
+const User = require("../models/user");
+const validator = require("validator");
+const bcrypt = require("bcrypt");
 
 const profileRouter = express.Router();
 const ALLOWED_PROFILE_FIELDS = new Set([
@@ -98,7 +100,7 @@ profileRouter.patch('/profile/password', isUserAuthenticated, async (req, res) =
     }
 
     try {
-        req.user.password = password;
+        req.user.password = await bcrypt.hash(password, 10);
         await req.user.save();
 
         return res.status(200).json({
