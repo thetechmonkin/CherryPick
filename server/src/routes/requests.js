@@ -5,6 +5,8 @@ const User = require("../models/user")
 
 const requestsRouter = express.Router();
 
+// POST /request/send/:action/:userId
+// This route allows a user to send a connection request to another user with a specified action (interested or ignore).
 requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async (req, res) => {
     try {
         const fromUserId = req.user._id;
@@ -59,5 +61,10 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
     }
 });
 
+// POST /request/review/:action/:userId
+// This route allows a user to review a connection request from another user with a specified action (accepted or rejected).
 
+
+// Show all incoming requests for the authenticated user
+// GET /request/incoming
 module.exports = requestsRouter;
