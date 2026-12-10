@@ -61,8 +61,42 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
     }
 });
 
-// POST /request/review/:action/:userId
+// POST /request/review/:action/:requestId
 // This route allows a user to review a connection request from another user with a specified action (accepted or rejected).
+
+requestsRouter.post('/request/review/:action/:requestId', isUserAuthenticated, async (req, res) => {
+    try {
+        const loggedInUser = req.user._id;
+        const { action, requestId } = req.params;
+
+        const ALLOWED_ACTIONS = ["accepted", "rejected"];
+
+        if (!ALLOWED_ACTIONS.includes(action)) {
+            return res.status(400).json({ message: "Invalid action" });
+        }
+
+        const request = await ConnectionRequest.findOne({
+            _id: requestId,
+            action: "interested",
+            toUserId: loggedInUser
+        });
+
+        if (!request) {
+            return res.status(404).json({error: "Request not found"});
+        }
+
+        request.action = "accepted";
+        const updatedConnectionRequest = await request.save();
+
+        res.status(200).json({
+            message: "Connection request " +action+ " successfully!",
+            data: updatedConnectionRequest
+        })
+    } catch (error) {
+        res.status(500).json({ error: error.message })
+    }
+
+});
 
 
 // Show all incoming requests for the authenticated user
