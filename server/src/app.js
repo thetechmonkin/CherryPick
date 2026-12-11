@@ -316,12 +316,14 @@ app.use(cookieParser());
 const authRouter = require("./routes/auth");
 const profileRouter = require("./routes/profile");
 const requestsRouter = require("./routes/requests");
+const userRouter = require("./routes/user");
 
 // Use Routes
 
 app.use('/', authRouter);
 app.use('/', profileRouter);
 app.use('/', requestsRouter);
+app.use('/', userRouter);
 
 
 app.use('/', (err, req, res, next) => {

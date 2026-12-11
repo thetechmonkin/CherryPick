@@ -97,8 +97,4 @@ requestsRouter.post('/request/review/:action/:requestId', isUserAuthenticated, a
     }
 
 });
-
-
-// Show all incoming requests for the authenticated user
-// GET /request/incoming
 module.exports = requestsRouter;
