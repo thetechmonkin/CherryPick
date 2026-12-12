@@ -39,7 +39,7 @@ authRouter.post('/signup', async (req, res) => {
         const savedUser = await newUser.save();
         const token = jwt.sign({ _id: savedUser.id }, jwtSecretKey, { expiresIn: "1d" });
         res.cookie('token', token);
-        return sendSuccess(res, 201, "User created successfully");
+        return sendSuccess(res, 201, "User created successfully", savedUser);
     } catch (error) {
         return sendError(res, 400, error.message);
     }
@@ -68,7 +68,7 @@ authRouter.post('/login', async (req, res) => {
         // Generate JWT token
         const token = jwt.sign({ _id: user.id }, jwtSecretKey, { expiresIn: "1d" });
         res.cookie('token', token);
-        return sendSuccess(res, 200, "Login successful");
+        return sendSuccess(res, 200, "Login successful", user);
     } catch (err) {
         return sendError(res, 400, err.message);
     }
