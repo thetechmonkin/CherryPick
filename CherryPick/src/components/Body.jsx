@@ -1,13 +1,17 @@
 import { Outlet } from "react-router"
 import Navbar from "./Navbar"
+import Footer from "./Footer"
 
 
 const Body = () => {
     return (
-        <>
+        <div className="flex min-h-screen flex-col">
             <Navbar />
-            <Outlet />  {/*To render children routes*/}
-        </>
+            <main className="flex-1">
+                <Outlet />
+            </main>
+            <Footer />
+        </div>
     )
 }
 
