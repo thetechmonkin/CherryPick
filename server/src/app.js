@@ -12,7 +12,10 @@ const app = express();
 app.use(express.json());
 // 
 app.use(cookieParser());
-app.use(cors());
+app.use(cors({
+    origin: process.env.UI_URL, // Allow requests only from the specified origin
+    credentials: true // Allow cookies to be sent with requests
+}));
 // app.use('/test', (req, res) => {
 //     res.send('Hello, World! from route');
 // });
