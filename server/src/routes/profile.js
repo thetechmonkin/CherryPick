@@ -3,6 +3,7 @@ const { isUserAuthenticated } = require("../middlewares/auth");
 const User = require("../models/user");
 const validator = require("validator");
 const bcrypt = require("bcrypt");
+const { sendSuccess, sendError } = require("../utils/apiResponse");
 
 const profileRouter = express.Router();
 const ALLOWED_PROFILE_FIELDS = new Set([
@@ -25,16 +26,13 @@ profileRouter.get('/profile', isUserAuthenticated, async (req, res) => {
     try{
         const profile = req.user;
         if (!profile) {
-            return res.status(404).json({ error: 'Profile not found' });
+            return sendError(res, 404, 'Profile not found');
         }
 
-        res.status(200).json({
-            message: "Profile fetched successfully",
-            data: toPublicProfile(profile)
-        })
+        return sendSuccess(res, 200, "Profile fetched successfully", toPublicProfile(profile));
     } catch(error) {
         console.error('Error fetching profile:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return sendError(res, 500, 'Internal Server Error');
     }
 });
 
@@ -43,23 +41,21 @@ profileRouter.get('/profile', isUserAuthenticated, async (req, res) => {
 profileRouter.patch('/profile', isUserAuthenticated, async (req, res) => {
     const data = req.body;
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        return res.status(400).json({ error: 'A JSON object is required' });
+        return sendError(res, 400, 'A JSON object is required');
     }
 
     const fields = Object.keys(data);
     if (fields.length === 0) {
-        return res.status(400).json({ error: 'At least one field is required' });
+        return sendError(res, 400, 'At least one field is required');
     }
 
     const disallowedFields = fields.filter((field) => !ALLOWED_PROFILE_FIELDS.has(field));
     if (disallowedFields.length > 0) {
-        return res.status(400).json({
-            error: `Fields cannot be updated: ${disallowedFields.join(', ')}`
-        });
+        return sendError(res, 400, `Fields cannot be updated: ${disallowedFields.join(', ')}`);
     }
 
     if (!req.user) {
-        return res.status(404).json({ error: 'Profile not found' });
+        return sendError(res, 404, 'Profile not found');
     }
 
     try {
@@ -70,20 +66,17 @@ profileRouter.patch('/profile', isUserAuthenticated, async (req, res) => {
         );
 
         if (!updatedUser) {
-            return res.status(404).json({ error: 'Profile not found' });
+            return sendError(res, 404, 'Profile not found');
         }
 
-        return res.status(200).json({
-            message: "Update Successful",
-            data: toPublicProfile(updatedUser)
-        });
+        return sendSuccess(res, 200, "Profile updated successfully", toPublicProfile(updatedUser));
     } catch (error) {
         if (error.name === 'ValidationError' || error.name === 'CastError') {
-            return res.status(400).json({ error: error.message });
+            return sendError(res, 400, error.message);
         }
 
         console.error('Error updating profile:', error);
-        return res.status(500).json({ error: 'Internal Server Error' });
+        return sendError(res, 500, 'Internal Server Error');
     }
 });
 
@@ -92,27 +85,25 @@ profileRouter.patch('/profile/password', isUserAuthenticated, async (req, res) =
     const { password } = req.body;
 
     if (!password || typeof password !== 'string') {
-        return res.status(400).json({ error: 'Password is required and must be a string' });
+        return sendError(res, 400, 'Password is required and must be a string');
     }
 
     if(!validator.isStrongPassword(password)) {
-        return res.status(400).json({ error: 'Weak password, Please enter a strong password' });
+        return sendError(res, 400, 'Weak password, Please enter a strong password');
     }
 
     try {
         req.user.password = await bcrypt.hash(password, 10);
         await req.user.save();
 
-        return res.status(200).json({
-            message: "Password updated successfully"
-        });
+        return sendSuccess(res, 200, "Password updated successfully");
     } catch (error) {
         if (error.name === 'ValidationError') {
-            return res.status(400).json({ error: error.message });
+            return sendError(res, 400, error.message);
         }
 
         console.error('Error updating password:', error);
-        return res.status(500).json({ error: 'Internal Server Error' });
+        return sendError(res, 500, 'Internal Server Error');
     }
 });
 

@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const connectDB = require('./configs/database'); // Import the database connection configuration
 const cookieParser = require("cookie-parser");
+const { sendError } = require('./utils/apiResponse');
 
 const PORT = process.env.PORT || 8080;
 const app = express();
@@ -325,13 +326,13 @@ app.use('/', profileRouter);
 app.use('/', requestsRouter);
 app.use('/', userRouter);
 
+app.use((req, res) => {
+    return sendError(res, 404, 'Route not found');
+});
 
 app.use('/', (err, req, res, next) => {
-    if (err) {
-        // Log your error
-        console.error('Error occurred:', err);
-        res.status(500).json({ error: 'Something went wrong' });
-    }
+    console.error('Error occurred:', err);
+    return sendError(res, 500, 'Something went wrong');
 });
 
 

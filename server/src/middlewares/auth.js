@@ -28,6 +28,7 @@
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
+const { sendError } = require("../utils/apiResponse");
 
 const jwtSecret = process.env.JWT_SECRET_KEY;
 
@@ -46,7 +47,7 @@ const isUserAuthenticated = async (req, res, next) => {
         req.user = user;
         next();
     } catch(error) {
-        res.status(400).json({error: error.message})
+        return sendError(res, 400, error.message);
     }
 }
 

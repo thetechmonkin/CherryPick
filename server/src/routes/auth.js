@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 
 const User = require('../models/user'); // Import the User model
 const { validateUserSignupData } = require('../utils/validateUserSignupData'); // Import the validateUserSignupData function
+const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 const authRouter = express.Router();
 
@@ -38,9 +39,9 @@ authRouter.post('/signup', async (req, res) => {
         const savedUser = await newUser.save();
         const token = jwt.sign({ _id: savedUser.id }, jwtSecretKey, { expiresIn: "1d" });
         res.cookie('token', token);
-        return res.status(201).json({ message: "User Created Successfully" });
+        return sendSuccess(res, 201, "User created successfully");
     } catch (error) {
-        res.status(400).send("ERROR : " + error.message);
+        return sendError(res, 400, error.message);
     }
 });
 
@@ -67,9 +68,9 @@ authRouter.post('/login', async (req, res) => {
         // Generate JWT token
         const token = jwt.sign({ _id: user.id }, jwtSecretKey, { expiresIn: "1d" });
         res.cookie('token', token);
-        return res.status(200).json({ message: "Login Successful" });
+        return sendSuccess(res, 200, "Login successful");
     } catch (err) {
-        res.status(400).json({ error: err.message })
+        return sendError(res, 400, err.message);
     }
 });
 
@@ -77,9 +78,9 @@ authRouter.post('/login', async (req, res) => {
 authRouter.post('/logout', (req, res) => {
     try {
         res.clearCookie('token');
-        return res.status(200).json({ message: "Logout Successful" });
+        return sendSuccess(res, 200, "Logout successful");
     } catch (err) {
-        res.status(400).json({ error: err.message })
+        return sendError(res, 400, err.message);
     }
 });
 

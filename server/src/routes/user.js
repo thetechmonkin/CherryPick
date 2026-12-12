@@ -3,6 +3,7 @@ const express = require("express");
 const ConnectionRequest = require("../models/connectionRequest");
 const { isUserAuthenticated } = require("../middlewares/auth");
 const User = require("../models/user");
+const { sendSuccess, sendError } = require("../utils/apiResponse");
 
 const userRouter = express.Router();
 
@@ -18,14 +19,9 @@ userRouter.get('/user/requests/received', isUserAuthenticated, async (req, res) 
             action: "interested"
         }).populate("fromUserId", USER_SAFE_FIELDS);
 
-        res.status(200).json({
-            message: "Success",
-            data: connectionsReceived
-        })
+        return sendSuccess(res, 200, "Received connection requests fetched successfully", connectionsReceived);
     } catch (error) {
-        res.status(400).json({
-            error: error.message
-        })
+        return sendError(res, 400, error.message);
     }
 });
 
@@ -50,14 +46,9 @@ userRouter.get('/user/connections', isUserAuthenticated, async (req, res) => {
             }
             return conn.fromUserId;
         });
-        res.status(200).json({
-            message: "Success",
-            data: connections
-        })
+        return sendSuccess(res, 200, "Connections fetched successfully", connections);
     } catch (error) {
-        res.status(400).json({
-            error: error.message
-        })
+        return sendError(res, 400, error.message);
     }
 });
 
@@ -93,14 +84,9 @@ userRouter.get('/feed', isUserAuthenticated, async (req, res) => {
             .skip(page * limit)
             .limit(limit);
 
-        res.status(200).json({
-            message: "Success",
-            data: availableUsers
-        })
+        return sendSuccess(res, 200, "Feed fetched successfully", availableUsers);
     } catch (error) {
-        res.status(400).json({
-            error: error.message
-        })
+        return sendError(res, 400, error.message);
     }
 });
 

@@ -2,6 +2,7 @@ const express = require("express");
 const { isUserAuthenticated } = require("../middlewares/auth");
 const ConnectionRequest = require("../models/connectionRequest");
 const User = require("../models/user")
+const { sendSuccess, sendError } = require("../utils/apiResponse");
 
 const requestsRouter = express.Router();
 
@@ -16,16 +17,14 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
         // Check if status is correct
         const allowedActions = new Set(["interested", "ignore"]);
         if (!allowedActions.has(action)) {
-            return res.status(400).json({ error: "Invalid action" });
+            return sendError(res, 400, "Invalid action");
         }
         // fromUserId != toUserId - handled in the schema using pre
 
         // Check if toUserId exists in the database
         const isReceiverUserExists = await User.findById(toUserId);
         if (!isReceiverUserExists) {
-            return res.status(404).json({
-                error: "Receiver not found"
-            })
+            return sendError(res, 404, "Receiver not found");
         }
         // Check if does not have any existing request
 
@@ -36,9 +35,7 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
             ]
         });
         if (isRequestAlreadyExists) {
-            return res.status(400).json({
-                error: "Request already exists"
-            })
+            return sendError(res, 400, "Request already exists");
         }
 
         const request = new ConnectionRequest({
@@ -49,15 +46,10 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
 
         const savedRequest = await request.save();
 
-        res.status(201).json({
-            message: action + "action is performed",
-            data: savedRequest
-        })
+        return sendSuccess(res, 201, `Connection request ${action} successfully`, savedRequest);
 
     } catch (error) {
-        res.status(400).json({
-            error: error.message
-        })
+        return sendError(res, 400, error.message);
     }
 });
 
@@ -72,7 +64,7 @@ requestsRouter.post('/request/review/:action/:requestId', isUserAuthenticated, a
         const ALLOWED_ACTIONS = ["accepted", "rejected"];
 
         if (!ALLOWED_ACTIONS.includes(action)) {
-            return res.status(400).json({ message: "Invalid action" });
+            return sendError(res, 400, "Invalid action");
         }
 
         const request = await ConnectionRequest.findOne({
@@ -82,18 +74,20 @@ requestsRouter.post('/request/review/:action/:requestId', isUserAuthenticated, a
         });
 
         if (!request) {
-            return res.status(404).json({error: "Request not found"});
+            return sendError(res, 404, "Request not found");
         }
 
         request.action = "accepted";
         const updatedConnectionRequest = await request.save();
 
-        res.status(200).json({
-            message: "Connection request " +action+ " successfully!",
-            data: updatedConnectionRequest
-        })
+        return sendSuccess(
+            res,
+            200,
+            `Connection request ${action} successfully`,
+            updatedConnectionRequest
+        );
     } catch (error) {
-        res.status(500).json({ error: error.message })
+        return sendError(res, 500, error.message);
     }
 
 });
