@@ -3,6 +3,7 @@ const express = require('express');
 const connectDB = require('./configs/database'); // Import the database connection configuration
 const cookieParser = require("cookie-parser");
 const { sendError } = require('./utils/apiResponse');
+const cors = require('cors');
 
 const PORT = process.env.PORT || 8080;
 const app = express();
@@ -11,7 +12,7 @@ const app = express();
 app.use(express.json());
 // 
 app.use(cookieParser());
-
+app.use(cors());
 // app.use('/test', (req, res) => {
 //     res.send('Hello, World! from route');
 // });
