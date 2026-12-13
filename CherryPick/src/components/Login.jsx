@@ -1,19 +1,23 @@
 import { useState } from "react";
 import axios from 'axios';
 import { BASE_URL } from "../config";
+import { useDispatch } from "react-redux";
+import { addUser } from "../store/userSlice";
 
 const Login = () => {
     const [email, setEmail] = useState("ms.dhoni@gmail.com");
     const [password, setPassword] = useState("Test@12345");
+    const dispatch = useDispatch();
 
-    const onLogin = () => {
+    const onLogin = async () => {
         try {
-            const res = axios.post(BASE_URL+"/login", {
+            const res = await axios.post(BASE_URL + "/login", {
                 email,
                 password
-            }, {withCredentials: true});
+            }, { withCredentials: true });
+        dispatch(addUser(res?.data?.data));
         } catch (error) {
-            console.error("Error at login api call: ",error)
+            console.error("Error at login api call: ", error)
         }
 
     }

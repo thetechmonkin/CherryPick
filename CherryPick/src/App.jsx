@@ -4,6 +4,8 @@ import { RouterProvider } from 'react-router/dom';
 import Body from './components/Body';
 import Login from './components/Login';
 import Profile from './components/Profile';
+import { Provider } from 'react-redux';
+import appStore from './store/appStore';
 
 function App() {
   const router = createBrowserRouter([
@@ -24,7 +26,9 @@ function App() {
   ]);
   return (
     <>
-      <RouterProvider router={router} />
+      <Provider store={appStore}>
+        <RouterProvider router={router} />
+      </Provider>
     </>
   )
 }
