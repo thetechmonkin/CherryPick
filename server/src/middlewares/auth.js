@@ -37,7 +37,7 @@ const isUserAuthenticated = async (req, res, next) => {
         // Get token from cookie
         const { token } = req.cookies;
         if(!token) {
-            throw new Error("Invalid JWT token");
+            return sendError(res, 401, "Unauthorized");
         }
         const { _id } = await jwt.verify(token, jwtSecret);
         if(!_id) {

@@ -6,6 +6,7 @@ import Login from './components/Login';
 import Profile from './components/Profile';
 import { Provider } from 'react-redux';
 import appStore from './store/appStore';
+import Feed from './components/Feed';
 
 function App() {
   const router = createBrowserRouter([
@@ -13,6 +14,10 @@ function App() {
       path: '/',
       element: <Body />,
       children: [
+        {
+          path: "/",
+          element: <Feed />
+        },
         {
           path: 'login',
           element: <Login />

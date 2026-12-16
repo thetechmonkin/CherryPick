@@ -3,11 +3,13 @@ import axios from 'axios';
 import { BASE_URL } from "../config";
 import { useDispatch } from "react-redux";
 import { addUser } from "../store/userSlice";
+import { useNavigate } from "react-router";
 
 const Login = () => {
     const [email, setEmail] = useState("ms.dhoni@gmail.com");
     const [password, setPassword] = useState("Test@12345");
     const dispatch = useDispatch();
+    const navigate = useNavigate();
 
     const onLogin = async () => {
         try {
@@ -16,6 +18,7 @@ const Login = () => {
                 password
             }, { withCredentials: true });
         dispatch(addUser(res?.data?.data));
+        navigate('/');
         } catch (error) {
             console.error("Error at login api call: ", error)
         }
