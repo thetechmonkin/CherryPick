@@ -7,6 +7,8 @@ import Profile from './components/Profile';
 import { Provider } from 'react-redux';
 import appStore from './store/appStore';
 import Feed from './components/Feed';
+import Connections from './components/Connections';
+import Requests from './components/Requests';
 
 function App() {
   const router = createBrowserRouter([
@@ -25,6 +27,14 @@ function App() {
         {
           path: 'profile',
           element: <Profile />
+        },
+        {
+          path: 'connections',
+          element: <Connections />
+        },
+        {
+          path: 'requests',
+          element: <Requests />
         }
       ]
     }

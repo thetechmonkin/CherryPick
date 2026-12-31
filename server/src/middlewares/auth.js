@@ -40,6 +40,8 @@ const isUserAuthenticated = async (req, res, next) => {
             return sendError(res, 401, "Unauthorized");
         }
         const { _id } = await jwt.verify(token, jwtSecret);
+        // throw 401 error if jwt is expired or invalid
+
         if(!_id) {
             throw new Error("User not found")
         }
@@ -47,7 +49,7 @@ const isUserAuthenticated = async (req, res, next) => {
         req.user = user;
         next();
     } catch(error) {
-        return sendError(res, 400, error.message);
+        return sendError(res, 401, error.message);
     }
 }
 

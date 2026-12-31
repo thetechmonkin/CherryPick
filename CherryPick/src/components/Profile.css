@@ -1,0 +1,55 @@
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.profile-editor-column {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.profile-preview-column {
+  min-width: 0;
+}
+
+.profile-preview-card {
+  width: min(88vw, 22rem);
+  max-width: 100%;
+  height: min(75vh, 40rem);
+  margin-inline: auto;
+  flex: none;
+}
+
+.profile-preview-column > h2 {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 768px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: 2rem;
+  }
+
+  .profile-preview-column {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+@media (max-height: 640px) {
+  .profile-preview-card .swipe-about {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  .profile-preview-card {
+    height: min(54vh, 16rem);
+  }
+}
