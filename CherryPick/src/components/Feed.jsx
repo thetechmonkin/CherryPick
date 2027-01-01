@@ -1,31 +1,6 @@
-import { useRef, useState } from "react"
-
-const profiles = [
-  {
-    name: "Taylor Morgan",
-    age: 26,
-    gender: "Woman",
-    photoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80",
-    about: "Product designer, weekend baker, and always looking for a new hiking trail.",
-    skills: ["UI/UX Design", "Figma", "Illustration"],
-  },
-  {
-    name: "Jordan Lee",
-    age: 29,
-    gender: "Man",
-    photoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=80",
-    about: "Photographer who enjoys live music, good coffee, and spontaneous road trips.",
-    skills: ["Photography", "Travel", "Music"],
-  },
-  {
-    name: "Alex Rivera",
-    age: 25,
-    gender: "Non-binary",
-    photoUrl: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80",
-    about: "Developer by day, plant parent by night. Always up for a creative project.",
-    skills: ["React", "Gardening", "Design"],
-  },
-]
+import { useEffect, useRef, useState } from "react"
+import axios from "axios"
+import { BASE_URL } from "../config"
 
 const SWIPE_THRESHOLD = 90
 const clamp = (n) => Math.max(0, Math.min(1, n))
@@ -41,11 +16,14 @@ const css = `
   }
 `
 
-const CardFace = ({ profile }) => (
-  <>
+const CardFace = ({ profile }) => {
+  const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ")
+  const skills = profile.skills || []
+
+  return <>
     <img
       src={profile.photoUrl}
-      alt={profile.name}
+      alt={name}
       className="absolute inset-0 h-full w-full object-cover object-top"
       draggable="false"
     />
@@ -56,14 +34,14 @@ const CardFace = ({ profile }) => (
 
     <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4 text-white shadow-lg backdrop-blur-sm sm:inset-x-5 sm:bottom-5 sm:p-5">
       <h2 className="text-xl font-bold leading-tight drop-shadow-md sm:text-2xl">
-        {profile.name}, <span className="font-medium">{profile.age}</span>
+        {name}{profile.age ? `, ${profile.age}` : ""}
       </h2>
       <p className="text-xs font-medium uppercase tracking-wide text-white/70">{profile.gender}</p>
 
       <p className="swipe-about mt-1 line-clamp-2 text-sm leading-snug text-white/90">{profile.about}</p>
 
       <div className="mt-2 flex flex-wrap gap-2">
-        {profile.skills.map((skill) => (
+        {skills.map((skill) => (
           <span
             key={skill}
             className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-medium leading-none backdrop-blur-sm"
@@ -74,7 +52,7 @@ const CardFace = ({ profile }) => (
       </div>
     </div>
   </>
-)
+}
 
 const SwipeCard = ({ profile, onDecision, isLeaving, direction }) => {
   const startX = useRef(null)
@@ -150,22 +128,81 @@ const ActionButton = ({ label, onClick, disabled, className, children }) => (
 )
 
 const Feed = () => {
+  const [profiles, setProfiles] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [direction, setDirection] = useState(0)
   const [isLeaving, setIsLeaving] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [pendingDecision, setPendingDecision] = useState(false)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    let isActive = true
+    axios.get(`${BASE_URL}/feed`, {
+      params: { page: 1, limit: 50 },
+      withCredentials: true,
+    })
+      .then((response) => {
+        if (!isActive) return
+        setProfiles(response.data.data || [])
+        setCurrentIndex(0)
+      })
+      .catch((requestError) => {
+        if (isActive) setError(requestError.response?.data?.message || "Could not load profiles.")
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [])
 
   const currentProfile = profiles[currentIndex]
   const nextProfile = profiles[currentIndex + 1]
 
-  const handleDecision = (decision) => {
-    if (isLeaving || !currentProfile) return
+  const handleDecision = async (decision) => {
+    if (isLeaving || pendingDecision || !currentProfile) return
+    setPendingDecision(true)
+    setError("")
+    try {
+      await axios.post(
+        `${BASE_URL}/request/send/${decision}/${currentProfile._id}`,
+        {},
+        { withCredentials: true }
+      )
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not save your decision.")
+      setPendingDecision(false)
+      return
+    }
+
     setDirection(decision === "ignore" ? -1 : 1)
     setIsLeaving(true)
     window.setTimeout(() => {
       setCurrentIndex((index) => index + 1)
       setIsLeaving(false)
       setDirection(0)
+      setPendingDecision(false)
     }, 300)
+  }
+
+  const retryFeed = () => {
+    setIsLoading(true)
+    setError("")
+    axios.get(`${BASE_URL}/feed`, {
+      params: { page: 1, limit: 50 },
+      withCredentials: true,
+    })
+      .then((response) => {
+        setProfiles(response.data.data || [])
+        setCurrentIndex(0)
+      })
+      .catch((requestError) => {
+        setError(requestError.response?.data?.message || "Could not load profiles.")
+      })
+      .finally(() => setIsLoading(false))
   }
 
   return (
@@ -176,7 +213,11 @@ const Feed = () => {
         <h1 className="text-xl font-bold">Discover</h1>
       </header>
 
-      {currentProfile ? (
+      {error && <p role="alert" className="alert alert-error w-full max-w-md">{error}</p>}
+
+      {isLoading ? (
+        <p className="py-12 text-base-content/60">Loading profiles…</p>
+      ) : currentProfile ? (
         <>
           <div className="swipe-size relative">
             {nextProfile && (
@@ -187,10 +228,10 @@ const Feed = () => {
             )}
 
             <SwipeCard
-              key={currentProfile.name}
+              key={currentProfile._id}
               profile={currentProfile}
               onDecision={handleDecision}
-              isLeaving={isLeaving}
+              isLeaving={isLeaving || pendingDecision}
               direction={direction}
             />
           </div>
@@ -198,7 +239,7 @@ const Feed = () => {
           <div className="swipe-controls flex items-center justify-center gap-3 pb-3">
             <ActionButton
               label="Ignore"
-              disabled={isLeaving}
+              disabled={isLeaving || pendingDecision}
               onClick={() => handleDecision("ignore")}
               className="btn-error text-error-content"
             >
@@ -210,7 +251,7 @@ const Feed = () => {
 
             <ActionButton
               label="Interested"
-              disabled={isLeaving}
+              disabled={isLeaving || pendingDecision}
               onClick={() => handleDecision("interested")}
               className="btn-success text-success-content"
             >
@@ -223,9 +264,9 @@ const Feed = () => {
         </>
       ) : (
         <div className="flex flex-col items-center gap-3 text-center">
-          <p className="text-lg font-semibold">You’ve seen all the demo profiles</p>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCurrentIndex(0)}>
-            Start over
+          <p className="text-lg font-semibold">{error ? "Profiles are unavailable." : "No more profiles right now."}</p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={retryFeed}>
+            Try again
           </button>
         </div>
       )}

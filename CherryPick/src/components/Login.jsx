@@ -3,24 +3,32 @@ import axios from 'axios';
 import { BASE_URL } from "../config";
 import { useDispatch } from "react-redux";
 import { addUser } from "../store/userSlice";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 const Login = () => {
-    const [email, setEmail] = useState("ms.dhoni@gmail.com");
-    const [password, setPassword] = useState("Test@12345");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const onLogin = async () => {
+    const onLogin = async (event) => {
+        event.preventDefault();
+        setError("");
+        setIsSubmitting(true);
         try {
-            const res = await axios.post(BASE_URL + "/login", {
+            await axios.post(BASE_URL + "/login", {
                 email,
                 password
             }, { withCredentials: true });
-        dispatch(addUser(res?.data?.data));
-        navigate('/');
+            const profileResponse = await axios.get(`${BASE_URL}/profile`, { withCredentials: true });
+            dispatch(addUser(profileResponse.data.data));
+            navigate('/');
         } catch (error) {
-            console.error("Error at login api call: ", error)
+            setError(error.response?.data?.message || "Could not log in. Please try again.");
+        } finally {
+            setIsSubmitting(false);
         }
 
     }
@@ -66,7 +74,8 @@ const Login = () => {
                         <p className="mt-2 text-base-content/60">Enter your details to sign in.</p>
                     </div>
 
-                    <div className="space-y-5">
+                    <form onSubmit={onLogin} className="space-y-5">
+                        {error && <p role="alert" className="alert alert-error">{error}</p>}
                         <div className="form-control w-full">
                             <label htmlFor="login-email" className="label pb-2">
                                 <span className="label-text font-medium">Email address</span>
@@ -92,14 +101,14 @@ const Login = () => {
                             </label>
                         </div>
 
-                        <button type="button" onClick={onLogin} className="btn btn-primary w-full shadow-lg shadow-primary/20">
-                            Log in
+                        <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full shadow-lg shadow-primary/20">
+                            {isSubmitting ? "Logging in…" : "Log in"}
                             <span aria-hidden="true" className="text-lg">→</span>
                         </button>
-                    </div>
+                    </form>
 
                     <p className="text-center text-sm text-base-content/60">
-                        New to CherryPick? <span className="font-semibold text-primary">Create an account</span>
+                        New to CherryPick? <Link to="/signup" className="font-semibold text-primary">Create an account</Link>
                     </p>
                 </div>
             </div>

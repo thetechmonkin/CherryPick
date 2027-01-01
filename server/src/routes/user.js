@@ -37,15 +37,15 @@ userRouter.get('/user/connections', isUserAuthenticated, async (req, res) => {
                 { toUserId: loggedInUser._id, action: "accepted" }
             ]
         })
-            .populate("fromUserId", USER_SAFE_FIELDS) // populate - This method is used to populate the referenced fields in the result set of a query. In this case, it is used to populate the fromUserId field with the corresponding user data, allowing you to access the user's details directly in the response.
-            .populate("fromUserId", USER_SAFE_FIELDS);
+            .populate("fromUserId", USER_SAFE_FIELDS)
+            .populate("toUserId", USER_SAFE_FIELDS);
 
         const connections = connectionsData.map((conn) => {
-            if (conn.fromUserId.toString() === loggedInUser._id.toString()) {
+            if (conn.fromUserId?._id.toString() === loggedInUser._id.toString()) {
                 return conn.toUserId;
             }
             return conn.fromUserId;
-        });
+        }).filter(Boolean);
         return sendSuccess(res, 200, "Connections fetched successfully", connections);
     } catch (error) {
         return sendError(res, 400, error.message);
@@ -58,9 +58,8 @@ userRouter.get('/user/connections', isUserAuthenticated, async (req, res) => {
 userRouter.get('/feed', isUserAuthenticated, async (req, res) => {
     try {
         const loggedInUser = req.user;
-        const page = parseInt(req.query.page) || 1;
-        let limit = parseInt(req.query.limit) || 10;
-        limit = limit >= 50 ? 50 : limit;
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
 
         const connectionRequests = await ConnectionRequest.find({
             $or: [
@@ -81,7 +80,7 @@ userRouter.get('/feed', isUserAuthenticated, async (req, res) => {
                 { _id: { $ne: loggedInUser._id } }
             ]
         }).select(USER_SAFE_FIELDS) // select - This method is used to specify which fields should be included or excluded in the result set of a query. In this case, it is used to include only the safe fields defined in USER_SAFE_FIELDS, ensuring that sensitive information like passwords is not exposed in the response.
-            .skip(page * limit)
+            .skip((page - 1) * limit)
             .limit(limit);
 
         return sendSuccess(res, 200, "Feed fetched successfully", availableUsers);

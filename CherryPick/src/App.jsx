@@ -9,6 +9,7 @@ import appStore from './store/appStore';
 import Feed from './components/Feed';
 import Connections from './components/Connections';
 import Requests from './components/Requests';
+import Signup from './components/Signup';
 
 function App() {
   const router = createBrowserRouter([
@@ -23,6 +24,10 @@ function App() {
         {
           path: 'login',
           element: <Login />
+        },
+        {
+          path: 'signup',
+          element: <Signup />
         },
         {
           path: 'profile',

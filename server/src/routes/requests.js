@@ -1,7 +1,7 @@
 const express = require("express");
 const { isUserAuthenticated } = require("../middlewares/auth");
 const ConnectionRequest = require("../models/connectionRequest");
-const User = require("../models/user")
+const User = require("../models/user");
 const { sendSuccess, sendError } = require("../utils/apiResponse");
 
 const requestsRouter = express.Router();
@@ -19,7 +19,9 @@ requestsRouter.post('/request/send/:action/:userId', isUserAuthenticated, async 
         if (!allowedActions.has(action)) {
             return sendError(res, 400, "Invalid action");
         }
-        // fromUserId != toUserId - handled in the schema using pre
+        if (fromUserId.toString() === toUserId) {
+            return sendError(res, 400, "You cannot send a connection request to yourself");
+        }
 
         // Check if toUserId exists in the database
         const isReceiverUserExists = await User.findById(toUserId);
@@ -77,7 +79,7 @@ requestsRouter.post('/request/review/:action/:requestId', isUserAuthenticated, a
             return sendError(res, 404, "Request not found");
         }
 
-        request.action = "accepted";
+        request.action = action;
         const updatedConnectionRequest = await request.save();
 
         return sendSuccess(

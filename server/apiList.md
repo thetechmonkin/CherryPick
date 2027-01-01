@@ -7,7 +7,7 @@
 
 ##profileRouter
 - GET /profile
-- PATCH /profile/edit
+- PATCH /profile
 - PATCH /profile/password
 
 ##connectionRequest router
@@ -17,9 +17,9 @@
 - POST /request/review/rejected/:requestId
 
 ##userRouter
-- GET /user/connection
+- GET /user/connections
 - GET /user/requests/received
-- GET user/feed
+- GET /feed
 
 
 

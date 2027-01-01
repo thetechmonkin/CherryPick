@@ -1,9 +1,28 @@
-import { useSelector } from "react-redux"
-import { Link } from "react-router";
+import { useState } from "react"
+import axios from "axios"
+import { useDispatch, useSelector } from "react-redux"
+import { Link, useNavigate } from "react-router"
+import { BASE_URL } from "../config"
+import { removeUser } from "../store/userSlice"
 
 
 const Navbar = () => {
     const user = useSelector((store) => store.user);
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
+    const [logoutError, setLogoutError] = useState("")
+
+    const onLogout = async () => {
+        setLogoutError("")
+        try {
+            await axios.post(`${BASE_URL}/logout`, {}, { withCredentials: true })
+            dispatch(removeUser())
+            navigate("/login")
+        } catch (error) {
+            setLogoutError(error.response?.data?.message || "Could not log out. Please try again.")
+        }
+    }
+
     return (
         <div className="navbar bg-base-200 shadow-sm px-8">
             <div className="flex-1">
@@ -38,11 +57,12 @@ const Navbar = () => {
                                     Connections
                                 </Link>
                             </li>
-                            <li><Link>Logout</Link></li>
+                            <li><button type="button" onClick={onLogout}>Logout</button></li>
                         </ul>
                     </div>
                 </div>
             }
+            {logoutError && <p role="alert" className="text-sm text-error">{logoutError}</p>}
         </div>
     )
 }
