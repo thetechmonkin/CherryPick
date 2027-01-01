@@ -15,9 +15,14 @@ const jwtSecretKey = process.env.JWT_SECRET_KEY;
 authRouter.post('/signup', async (req, res) => {
 
     const { firstName, lastName, email, password, age, gender, photoUrl, about, skills } = req.body;
+
     try {
-        // Validate the data
         validateUserSignupData(req);
+    } catch (error) {
+        return sendError(res, 400, error.message);
+    }
+
+    try {
         // Encrypt password
         // Hash the password using bcrypt with a salt rounds of 10. This will generate a hashed version of the password that can be stored in the database securely.
         const hashedPassword = await bcrypt.hash(password, saltRounds = 10);
@@ -41,7 +46,16 @@ authRouter.post('/signup', async (req, res) => {
         res.cookie('token', token);
         return sendSuccess(res, 201, "User created successfully", savedUser);
     } catch (error) {
-        return sendError(res, 400, error.message);
+        if (error.code === 11000) {
+            return sendError(res, 409, 'An account with this email already exists.');
+        }
+
+        if (error.name === 'ValidationError') {
+            return sendError(res, 400, 'Please check the signup details and try again.');
+        }
+
+        console.error('Error creating user:', error);
+        return sendError(res, 500, 'Unable to create your account. Please try again later.');
     }
 });
 
